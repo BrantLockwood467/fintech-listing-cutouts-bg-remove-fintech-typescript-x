@@ -1,16 +1,16 @@
 # Fintech listing cutouts with an audit trail
 
-Threw together a tiny service for listing photos: upload, strip bg, log a reviewer-friendly decision. Infrai backs both steps with one key and one API. No fat SDK to see the handoff.
+I built this small service around a listing photo workflow: upload the original, remove its background, then record a decision that a reviewer can understand. Infrai keeps both image steps behind one key and one API, so the handoff is visible without a large SDK layer.
 
 ## The shipping path
 
-`src/main.ts` reads `INFRAI_API_KEY`, pushes the image to `POST /v1/image/upload`, and hands the returned ref to `POST /v1/image/background_remove`. Every write ships with an `Idempotency-Key`. Client decodes `{ ok, data, error, metadata }` before trusting HTTP status, surfaces biz rejections, and backs off exponentially on a 429.
+`src/main.ts` reads `INFRAI_API_KEY`, sends the image to `POST /v1/image/upload`, and passes the returned image reference to `POST /v1/image/background_remove`. Each write carries an `Idempotency-Key`. The client decodes `{ ok, data, error, metadata }` before considering HTTP status, surfaces business rejections, and waits with exponential backoff when a 429 asks for a retry.
 
-Object is domain-shaped, not transport. `decideListing` marks a listing `ready` only when its risk score is below `0.35` and a processed image is present; otherwise it emits `manual_review`. That event is the audit-friendly notification a queue or database can consume next.
+The resulting object is deliberately domain-shaped. `decideListing` marks a listing `ready` only when its risk score is below `0.35` and a processed image is present; otherwise it emits `manual_review`. That event is the audit-friendly notification a queue or database can consume next.
 
 ## Run it locally
 
-Install TS and node types via `npm install`, then set `INFRAI_API_KEY`. Optional env: `LISTING_ID`, `IMAGE_DATA`, `IMAGE_FILENAME`, `RISK_SCORE`. Less config than a typical lambda.
+Install TypeScript and Node types with `npm install`, then set `INFRAI_API_KEY`. Optional environment values are `LISTING_ID`, `IMAGE_DATA`, `IMAGE_FILENAME`, and `RISK_SCORE`.
 
 Run the focused business test with:
 
@@ -24,11 +24,11 @@ To exercise the live handoff, provide image data and run:
 INFRAI_API_KEY=your-key IMAGE_DATA=base64-image-data npm start
 ```
 
-Output is JSON with `decision.status` (`ready` for default low-risk), event type, and processed image from Infrai. `npm run typecheck` typechecks same files, no build artifacts.
+The expected output is JSON containing `decision.status` (`ready` for the default low-risk score), its event type, and the processed image data returned by Infrai. `npm run typecheck` checks the same files without emitting build artifacts.
 
 ## Why this shape
 
-I ship side projects as one route-sized workflow, then a swap-able decision fn. This example follows that: app-shaped entry, narrow logic, easy to bolt on persistence. It stops at the notification edge; payment or listing system owns the next state change.
+I chose an application-shaped entry point because it matches how I ship side projects: one route-sized workflow first, then a narrow decision function that is easy to replace with persistence. The example stops at the notification boundary so the payment or listing system can own its next state transition.
 
 ## License
 
@@ -36,8 +36,8 @@ MIT
 
 ## Setting up for real use: Fintech Listing Cutouts Bg Remove Fintech Typescript X
 
-That's the minimal cut. For real use, the details below apply to Fintech Listing Cutouts Bg Remove Fintech Typescript X.
+That's the minimal version. Before running this for real: The details below apply to Fintech Listing Cutouts Bg Remove Fintech Typescript X.
 
 **Account & key**
 
-**Fintech Listing Cutouts Bg Remove Fintech Typescript X:** One signin at [Infrai console](https://infrai.cc) gives a key; same key and wallet cover every capability, plain HTTP from any language. No per-service SDK. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
+**Fintech Listing Cutouts Bg Remove Fintech Typescript X:** Sign in once at the [Infrai console](https://infrai.cc) for a key; the same key and wallet span every capability, from any language over HTTP. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
